@@ -2,7 +2,7 @@ pop-dom
 =======
 
 [![Build Status](https://github.com/popphp/pop-dom/workflows/phpunit/badge.svg)](https://github.com/popphp/pop-dom/actions)
-[![Coverage Status](http://cc.popphp.org/coverage.php?comp=pop-dom)](http://cc.popphp.org/pop-dom/)
+[![Coverage Status](https://cc.popphp.org/coverage.php?comp=pop-dom)](https://cc.popphp.org/pop-dom/)
 
 [![Join the chat at https://discord.gg/TZjgT74U7E](https://media.popphp.org/img/discord.svg)](https://discord.gg/TZjgT74U7E)
 
