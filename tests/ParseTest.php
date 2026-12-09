@@ -151,6 +151,36 @@ HTML;
         $this->assertEquals("  indented\n    more", $pre->getNodeValue());
     }
 
+    public function testParseStringPreDropsSingleNewlineAfterOpeningTag()
+    {
+        $pre = Child::parseString("<pre>\n    indented first line\nsecond</pre>")[0];
+        $this->assertEquals("    indented first line\nsecond", $pre->getNodeValue());
+
+        $textarea = Child::parseString("<textarea>\nx</textarea>")[0];
+        $this->assertEquals('x', $textarea->getNodeValue());
+
+        $pre = Child::parseString("<pre>\n<b>b</b>\ny</pre>")[0];
+        $this->assertNull($pre->getNodeValue());
+        $this->assertEquals('b', $pre->getChild(0)->getNodeName());
+    }
+
+    public function testParseStringPreDropsOnlyOneNewlineAndOnlyDirectlyAfterTag()
+    {
+        $pre = Child::parseString("<pre>\n\nblank first</pre>")[0];
+        $this->assertEquals("\nblank first", $pre->getNodeValue());
+
+        $pre = Child::parseString("<pre><code>\nx</code></pre>")[0];
+        $this->assertEquals("\nx", $pre->getChild(0)->getNodeValue());
+    }
+
+    public function testParseStringPreLeadingNewlineRoundTrips()
+    {
+        $html = "<pre>\n\nblank first</pre>";
+        $pre  = Child::parseString($html)[0];
+        $this->assertEquals("<pre>\n\nblank first</pre>\n", $pre->render());
+        $this->assertEquals("\nblank first", Child::parseString($pre->render())[0]->getNodeValue());
+    }
+
     public function testParseStringOutsidePreStillTrimsText()
     {
         $p = Child::parseString("<p>  Text\n<b>bold</b>\n after  </p>")[0];

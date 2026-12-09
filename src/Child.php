@@ -151,6 +151,12 @@ class Child extends AbstractNode
                     if (($node->nodeType == XML_TEXT_NODE) && ($child !== null)) {
                         $preformatted = self::isInPreformatted($node);
                         $nodeValue    = $preformatted ? $node->nodeValue : trim($node->nodeValue);
+                        // As in HTML, a single newline straight after an opening <pre>/<textarea> tag is dropped
+                        if (($preformatted) && ($node->previousSibling === null) &&
+                            in_array(strtolower($node->parentNode->nodeName), self::PREFORMATTED) &&
+                            str_starts_with($nodeValue, "\n")) {
+                            $nodeValue = substr($nodeValue, 1);
+                        }
                         if ($preformatted ? ($nodeValue !== '') : !empty($nodeValue)) {
                             if ((($endElement) || ($dit->getDepth() <= $lastDepth)) &&
                                 ($child->getParent() !== null) && ($node->previousSibling !== null)) {
@@ -559,6 +565,13 @@ class Child extends AbstractNode
         $innerNl      = $formatInner ? "\n" : '';
         $leadIndent   = $format ? "{$indent}{$ownIndent}" : '';
 
+        // As in HTML serialization, content that starts with a newline gets an extra one straight after the
+        // opening <pre>/<textarea> tag, since a parser drops the first
+        $firstChild   = reset($this->childNodes);
+        $firstText    = ((!$this->childrenFirst) && ($this->nodeValue !== null)) || ($firstChild === false) ?
+            $this->nodeValue : (($firstChild->getNodeName() == '#text') ? $firstChild->getNodeValue() : null);
+        $leadingNl    = ($isPre && !$this->cData && str_starts_with((string)$firstText, "\n")) ? "\n" : '';
+
         $nodeValue = $this->cData ? '<![CDATA[' . $this->nodeValue . ']]>' : $this->nodeValue;
 
         // Format child attributes, if applicable.
@@ -590,7 +603,7 @@ class Child extends AbstractNode
             // If current child element has child nodes, format and render.
             if (count($this->childNodes) > 0) {
                 if (!$inner) {
-                    $this->output .= ">" . $innerNl;
+                    $this->output .= ">" . $innerNl . $leadingNl;
                 }
                 $newDepth    = $depth + 1;
                 $valueIndent = $formatInner ? str_repeat('    ', $newDepth) . "{$indent}" : '';
@@ -624,7 +637,7 @@ class Child extends AbstractNode
             } else {
                 if (!$inner) {
                     if (($nodeValue !== null) || ($this->nodeName == 'textarea')) {
-                        $this->output .= ">";
+                        $this->output .= ">" . $leadingNl;
                         $this->output .= "{$nodeValue}</{$this->nodeName}>" . $nl;
                     } else {
                         $this->output .= " />" . $nl;

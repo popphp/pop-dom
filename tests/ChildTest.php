@@ -314,6 +314,28 @@ class ChildTest extends TestCase
         $this->assertEquals("<textarea>line 1\n  line 2</textarea>\n", $textarea->render());
     }
 
+    public function testRenderPreAddsNewlineWhenContentStartsWithOne()
+    {
+        $pre = new Child('pre', "\nblank first");
+        $this->assertEquals("<pre>\n\nblank first</pre>\n", $pre->render());
+
+        $pre = new Child('pre');
+        $pre->addChild(new Child('#text', "\nx"));
+        $pre->addChild(new Child('b', 'y'));
+        $this->assertEquals("<pre>\n\nx<b>y</b></pre>\n", $pre->render());
+
+        $textarea = new Child('textarea', "\nx");
+        $this->assertEquals("<textarea>\n\nx</textarea>\n", $textarea->render());
+    }
+
+    public function testRenderPreWithoutLeadingNewlineUnchanged()
+    {
+        $pre = new Child('pre', 'x');
+        $pre->addChild(new Child('#text', "\ny"));
+        $this->assertEquals("<pre>x\ny</pre>\n", $pre->render());
+        $this->assertEquals("x\ny", $pre->getNodeContent());
+    }
+
     public function testOutput()
     {
         $child = new Child('h1', 'Header');
