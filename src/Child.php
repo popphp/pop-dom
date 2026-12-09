@@ -30,6 +30,12 @@ class Child extends AbstractNode
 {
 
     /**
+     * Elements whose text content is whitespace-significant (parsed untrimmed, rendered verbatim)
+     * @var array
+     */
+    const PREFORMATTED = ['pre', 'textarea'];
+
+    /**
      * Child element node name
      * @var ?string
      */
@@ -143,8 +149,9 @@ class Child extends AbstractNode
                     $parent = new Child($node->nodeName);
                 } else {
                     if (($node->nodeType == XML_TEXT_NODE) && ($child !== null)) {
-                        $nodeValue = trim($node->nodeValue);
-                        if (!empty($nodeValue)) {
+                        $preformatted = self::isInPreformatted($node);
+                        $nodeValue    = $preformatted ? $node->nodeValue : trim($node->nodeValue);
+                        if ($preformatted ? ($nodeValue !== '') : !empty($nodeValue)) {
                             if ((($endElement) || ($dit->getDepth() <= $lastDepth)) &&
                                 ($child->getParent() !== null) && ($node->previousSibling !== null)) {
                                 self::appendSiblingText($child, $lastDepth - $dit->getDepth() + 1, $nodeValue);
@@ -233,6 +240,22 @@ class Child extends AbstractNode
             }
         }
         return $attribs;
+    }
+
+    /**
+     * Determine whether a DOM node sits inside a whitespace-significant element
+     *
+     * @param  \DOMNode $node
+     * @return bool
+     */
+    private static function isInPreformatted(\DOMNode $node): bool
+    {
+        for ($par = $node->parentNode; $par !== null; $par = $par->parentNode) {
+            if (in_array(strtolower($par->nodeName), self::PREFORMATTED)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -498,6 +521,21 @@ class Child extends AbstractNode
     }
 
     /**
+     * Determine whether any ancestor of this child is a whitespace-significant element
+     *
+     * @return bool
+     */
+    private function hasPreformattedAncestor(): bool
+    {
+        for ($par = $this->parent; $par instanceof Child; $par = $par->getParent()) {
+            if (in_array(strtolower((string)$par->getNodeName()), self::PREFORMATTED)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Render the child and its child nodes.
      *
      * @param  int     $depth
@@ -512,8 +550,14 @@ class Child extends AbstractNode
         $ownIndent    = $this->indent ?? str_repeat('    ', $depth);
         $attribs      = '';
         $attribAry    = [];
-        $nl           = $this->preserveWhiteSpace ? "\n" : '';
-        $leadIndent   = $this->preserveWhiteSpace ? "{$indent}{$ownIndent}" : '';
+        $isPre        = in_array(strtolower((string)$this->nodeName), self::PREFORMATTED);
+        $inPre        = $this->hasPreformattedAncestor();
+        $verbatim     = $isPre || $inPre;
+        $format       = $this->preserveWhiteSpace && !$inPre;
+        $formatInner  = $format && !$isPre;
+        $nl           = $format ? "\n" : '';
+        $innerNl      = $formatInner ? "\n" : '';
+        $leadIndent   = $format ? "{$indent}{$ownIndent}" : '';
 
         $nodeValue = $this->cData ? '<![CDATA[' . $this->nodeValue . ']]>' : $this->nodeValue;
 
@@ -541,20 +585,20 @@ class Child extends AbstractNode
                 $origIndent = $indent . $ownIndent;
             }
 
-            $closeIndent = $this->preserveWhiteSpace ? $origIndent : '';
+            $closeIndent = $formatInner ? $origIndent : '';
 
             // If current child element has child nodes, format and render.
             if (count($this->childNodes) > 0) {
                 if (!$inner) {
-                    $this->output .= ">" . $nl;
+                    $this->output .= ">" . $innerNl;
                 }
                 $newDepth    = $depth + 1;
-                $valueIndent = $this->preserveWhiteSpace ? str_repeat('    ', $newDepth) . "{$indent}" : '';
+                $valueIndent = $formatInner ? str_repeat('    ', $newDepth) . "{$indent}" : '';
 
                 // Render node value before the child nodes.
                 if (!$this->childrenFirst) {
                     if ($nodeValue !== null) {
-                        $this->output .= $valueIndent . "{$nodeValue}\n";
+                        $this->output .= $valueIndent . $nodeValue . ($verbatim ? '' : "\n");
                     }
                     foreach ($this->childNodes as $child) {
                         $this->output .= $child->render($newDepth, $indent);
@@ -569,7 +613,7 @@ class Child extends AbstractNode
                     }
                     if (!$inner) {
                         if ($nodeValue !== null) {
-                            $this->output .= $valueIndent . "{$nodeValue}" . $nl . $closeIndent .
+                            $this->output .= $valueIndent . "{$nodeValue}" . $innerNl . $closeIndent .
                                 "</{$this->nodeName}>" . $nl;
                         } else {
                             $this->output .= $closeIndent . "</{$this->nodeName}>" . $nl;

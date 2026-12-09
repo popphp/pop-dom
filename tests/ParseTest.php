@@ -125,6 +125,39 @@ HTML;
         }
     }
 
+    public function testParseStringPreKeepsWhiteSpaceAroundInlineTags()
+    {
+        $pre = Child::parseString("<pre>x\n<b>bold</b>\ny</pre>")[0];
+        $this->assertEquals("x\n", $pre->getNodeValue());
+        $this->assertEquals('bold', $pre->getChild(0)->getNodeValue());
+        $this->assertEquals("\ny", $pre->getChild(1)->getNodeValue());
+        $this->assertEquals("<pre>x\n<b>bold</b>\ny</pre>\n", $pre->render());
+    }
+
+    public function testParseStringPreKeepsWhiteSpaceInHighlightedCode()
+    {
+        $html = "<pre><code><span>a</span> = 1;\n<span>b</span> = 2;\n</code></pre>";
+        $pre  = Child::parseString($html)[0];
+        $code = $pre->getChild(0);
+        $this->assertCount(4, $code->getChildNodes());
+        $this->assertEquals(" = 1;\n", $code->getChild(1)->getNodeValue());
+        $this->assertEquals(" = 2;\n", $code->getChild(3)->getNodeValue());
+        $this->assertEquals($html . "\n", $pre->render());
+    }
+
+    public function testParseStringPreKeepsLeadingWhiteSpace()
+    {
+        $pre = Child::parseString("<pre>  indented\n    more</pre>")[0];
+        $this->assertEquals("  indented\n    more", $pre->getNodeValue());
+    }
+
+    public function testParseStringOutsidePreStillTrimsText()
+    {
+        $p = Child::parseString("<p>  Text\n<b>bold</b>\n after  </p>")[0];
+        $this->assertEquals('Text', $p->getNodeValue());
+        $this->assertEquals('after', $p->getChild(1)->getNodeValue());
+    }
+
     public function testParseStringWithNoElementsReturnsNull()
     {
         $this->assertNull(Child::parseString('   '));

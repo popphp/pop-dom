@@ -294,6 +294,26 @@ class ChildTest extends TestCase
     }
 
     #[runInSeparateProcess]
+    public function testRenderPreContentVerbatimInsideLayout()
+    {
+        $div = new Child('div');
+        $pre = new Child('pre', "x\n");
+        $pre->addChild(new Child('b', 'bold'));
+        $pre->addChild(new Child('#text', "\ny"));
+        $div->addChild($pre);
+        $div->addChild(new Child('p', 'after'));
+        $this->assertEquals(
+            "<div>\n    <pre>x\n<b>bold</b>\ny</pre>\n    <p>after</p>\n</div>\n",
+            $div->render()
+        );
+    }
+
+    public function testRenderTextareaContentVerbatim()
+    {
+        $textarea = new Child('textarea', "line 1\n  line 2");
+        $this->assertEquals("<textarea>line 1\n  line 2</textarea>\n", $textarea->render());
+    }
+
     public function testOutput()
     {
         $child = new Child('h1', 'Header');
