@@ -145,7 +145,8 @@ class Child extends AbstractNode
                     if (($node->nodeType == XML_TEXT_NODE) && ($child !== null)) {
                         $nodeValue = trim($node->nodeValue);
                         if (!empty($nodeValue)) {
-                            if (($endElement) && ($child->getParent() !== null) && ($node->previousSibling !== null)) {
+                            if ((($endElement) || ($dit->getDepth() <= $lastDepth)) &&
+                                ($child->getParent() !== null) && ($node->previousSibling !== null)) {
                                 self::appendSiblingText($child, $lastDepth - $dit->getDepth() + 1, $nodeValue);
                             } else {
                                 $child->setNodeValue($nodeValue);

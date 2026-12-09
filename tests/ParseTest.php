@@ -113,6 +113,18 @@ HTML;
         $this->assertEquals('t1', $inner->getChild(1)->getNodeValue());
     }
 
+    public function testParseStringTextAfterVoidElement()
+    {
+        foreach (['<p>Text <img src="a.png"> after</p>', '<p>Text <input type="text"> after</p>'] as $html) {
+            $p = Child::parseString($html)[0];
+            $this->assertEquals('Text', $p->getNodeValue());
+            $this->assertCount(2, $p->getChildNodes());
+            $this->assertNull($p->getChild(0)->getNodeValue());
+            $this->assertEquals('#text', $p->getChild(1)->getNodeName());
+            $this->assertEquals('after', $p->getChild(1)->getNodeValue());
+        }
+    }
+
     public function testParseStringWithNoElementsReturnsNull()
     {
         $this->assertNull(Child::parseString('   '));
