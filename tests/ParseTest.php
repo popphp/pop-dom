@@ -72,6 +72,47 @@ HTML;
         $this->assertEquals('two', $children[1]->getNodeValue());
     }
 
+    public function testParseStringNestedSameNameList()
+    {
+        $ul = Child::parseString('<ul><li>One<ul><li>Two</li></ul></li><li>Three</li></ul>')[0];
+        $this->assertEquals('ul', $ul->getNodeName());
+        $this->assertCount(2, $ul->getChildNodes());
+        $this->assertEquals('One', $ul->getChild(0)->getNodeValue());
+        $this->assertEquals('Three', $ul->getChild(1)->getNodeValue());
+        $inner = $ul->getChild(0)->getChild(0);
+        $this->assertEquals('ul', $inner->getNodeName());
+        $this->assertCount(1, $inner->getChildNodes());
+        $this->assertEquals('Two', $inner->getChild(0)->getNodeValue());
+    }
+
+    public function testParseStringNestedSameNameDivs()
+    {
+        $div = Child::parseString('<div><div><div><p>A</p></div><p>B</p></div><p>C</p></div>')[0];
+        $this->assertCount(2, $div->getChildNodes());
+        $this->assertEquals('C', $div->getChild(1)->getNodeValue());
+        $middle = $div->getChild(0);
+        $this->assertCount(2, $middle->getChildNodes());
+        $this->assertEquals('B', $middle->getChild(1)->getNodeValue());
+        $inner = $middle->getChild(0);
+        $this->assertCount(1, $inner->getChildNodes());
+        $this->assertEquals('A', $inner->getChild(0)->getNodeValue());
+    }
+
+    public function testParseStringNestedSameNameTrailingText()
+    {
+        $div = Child::parseString('<div><div><div><span>a</span> t1</div> t2</div> t3</div>')[0];
+        $this->assertCount(2, $div->getChildNodes());
+        $this->assertEquals('#text', $div->getChild(1)->getNodeName());
+        $this->assertEquals('t3', $div->getChild(1)->getNodeValue());
+        $middle = $div->getChild(0);
+        $this->assertCount(2, $middle->getChildNodes());
+        $this->assertEquals('t2', $middle->getChild(1)->getNodeValue());
+        $inner = $middle->getChild(0);
+        $this->assertCount(2, $inner->getChildNodes());
+        $this->assertEquals('a', $inner->getChild(0)->getNodeValue());
+        $this->assertEquals('t1', $inner->getChild(1)->getNodeValue());
+    }
+
     public function testParseStringWithNoElementsReturnsNull()
     {
         $this->assertNull(Child::parseString('   '));

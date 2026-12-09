@@ -146,7 +146,7 @@ class Child extends AbstractNode
                         $nodeValue = trim($node->nodeValue);
                         if (!empty($nodeValue)) {
                             if (($endElement) && ($child->getParent() !== null) && ($node->previousSibling !== null)) {
-                                self::appendSiblingText($child, $node, $nodeValue);
+                                self::appendSiblingText($child, $lastDepth - $dit->getDepth() + 1, $nodeValue);
                             } else {
                                 $child->setNodeValue($nodeValue);
                                 $endElement = true;
@@ -163,7 +163,9 @@ class Child extends AbstractNode
                             $endElement = false;
                         // up
                         } else if ($dit->getDepth() < $lastDepth) {
-                            $parent = self::climbToNamedParent($parent, $node->parentNode->nodeName);
+                            for ($i = $dit->getDepth(); $i < $lastDepth; $i++) {
+                                $parent = $parent->getParent();
+                            }
                             $child  = new Child($node->nodeName);
                             $parent->addChild($child);
                             $endElement = false;
@@ -233,35 +235,20 @@ class Child extends AbstractNode
     }
 
     /**
-     * Climb the parent chain from $start until a Child node named $targetName is found
+     * Reattach a stray text node to the ancestor of $child that is $levels levels above it
+     * (the Child that corresponds to the text node's DOM parent)
      *
-     * @param  AbstractNode|null $start
-     * @param  string            $targetName
-     * @return AbstractNode|null
-     */
-    private static function climbToNamedParent(AbstractNode|null $start, string $targetName): AbstractNode|null
-    {
-        $node = $start;
-        while (($node instanceof Child) && ($node->getNodeName() != $targetName)) {
-            $node = $node->getParent();
-        }
-        return $node;
-    }
-
-    /**
-     * Reattach a stray text node to the appropriate ancestor of $child, based on the DOM node
-     * that precedes it as a sibling
-     *
-     * @param  Child    $child
-     * @param  \DOMNode $node
-     * @param  string   $nodeValue
+     * @param  Child  $child
+     * @param  int    $levels
+     * @param  string $nodeValue
      * @return void
      */
-    private static function appendSiblingText(Child $child, \DOMNode $node, string $nodeValue): void
+    private static function appendSiblingText(Child $child, int $levels, string $nodeValue): void
     {
-        $prev = $node->previousSibling->nodeName;
-        $par  = self::climbToNamedParent($child->getParent(), $prev);
-        $par  = ($par === null) ? $child->getParent() : $par->getParent();
+        $par = $child;
+        for ($i = 0; $i < $levels; $i++) {
+            $par = $par->getParent();
+        }
         $par->addChild(new Child('#text', $nodeValue));
     }
 
