@@ -208,4 +208,48 @@ HTML;
         $this->assertStringContainsString('<p class="special-p">', $render);
     }
 
+    public function testParseStringKeepSpacesKeepsEdgeSpaces()
+    {
+        $p = Child::parseString('<p>X <strong>B</strong> (z</p>', true)[0];
+        $this->assertSame('X ', $p->getNodeValue());
+        $this->assertSame('strong', $p->getChild(0)->getNodeName());
+        $this->assertSame('B', $p->getChild(0)->getNodeValue());
+        $this->assertSame('#text', $p->getChild(1)->getNodeName());
+        $this->assertSame(' (z', $p->getChild(1)->getNodeValue());
+    }
+
+    public function testParseStringKeepSpacesCollapsesEdgeWhitespace()
+    {
+        $p = Child::parseString("<p>\n   Hello\n  <b>B</b>\n\n</p>", true)[0];
+        $this->assertSame(' Hello ', $p->getNodeValue());
+        $this->assertSame('B', $p->getChild(0)->getNodeValue());
+        $this->assertSame('#text', $p->getChild(1)->getNodeName());
+        $this->assertSame(' ', $p->getChild(1)->getNodeValue());
+    }
+
+    public function testParseStringKeepSpacesKeepsWhitespaceOnlyText()
+    {
+        $p = Child::parseString('<p><b>A</b> <b>B</b></p>', true)[0];
+        $this->assertSame(['b', '#text', 'b'], array_map(fn($c) => $c->getNodeName(), $p->getChildNodes()));
+        $this->assertSame(' ', $p->getChild(1)->getNodeValue());
+    }
+
+    public function testParseStringTrimsByDefault()
+    {
+        $p = Child::parseString('<p>X <strong>B</strong> (z</p>')[0];
+        $this->assertSame('X', $p->getNodeValue());
+        $this->assertSame('(z', $p->getChild(1)->getNodeValue());
+
+        $p = Child::parseString('<p><b>A</b> <b>B</b></p>')[0];
+        $this->assertSame(['b', 'b'], array_map(fn($c) => $c->getNodeName(), $p->getChildNodes()));
+    }
+
+    public function testParseStringKeepSpacesLeavesPreAlone()
+    {
+        $this->assertSame(
+            Child::parseString("<pre>  x\n</pre>")[0]->getNodeValue(),
+            Child::parseString("<pre>  x\n</pre>", true)[0]->getNodeValue()
+        );
+    }
+
 }

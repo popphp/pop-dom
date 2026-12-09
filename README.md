@@ -395,6 +395,20 @@ And you can parse from a file as well:
 $children = Child::parseFile('index.html');
 ```
 
+### Spaces around inline elements
+
+Text outside `<pre>` and `<textarea>` is trimmed when parsed, and text that is only whitespace is dropped. Pass `true`
+as the second argument to keep the spaces instead: whitespace at either edge of the text becomes one space, and
+whitespace-only text between elements becomes a `#text` node with a single space. This keeps the spaces around
+inline elements, for code that lays the text out:
+
+```php
+$p = Child::parseString('<p>Click <strong>Create</strong> (top right)</p>', true)[0];
+
+echo $p->getNodeValue();               // 'Click '
+echo $p->getChild(1)->getNodeValue();  // ' (top right)'
+```
+
 ### Return shape
 
 Both `parseString()` and `parseFile()` share the same `Child|array|null` return type, which depends on the

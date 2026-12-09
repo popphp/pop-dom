@@ -118,10 +118,15 @@ class Child extends AbstractNode
     /**
      * Static method to parse an XML/HTML string
      *
+     * Text outside pre/textarea is trimmed, and whitespace-only text is dropped. With $keepSpaces,
+     * whitespace at either edge of the text is kept as one space instead, and whitespace-only
+     * text is kept as a single space - so the spaces around inline elements are not lost
+     *
      * @param  string $string
+     * @param  bool   $keepSpaces
      * @return Child|array|null
      */
-    public static function parseString(string $string): Child|array|null
+    public static function parseString(string $string, bool $keepSpaces = false): Child|array|null
     {
         if (trim($string) === '') {
             return null;
@@ -150,14 +155,20 @@ class Child extends AbstractNode
                 } else {
                     if (($node->nodeType == XML_TEXT_NODE) && ($child !== null)) {
                         $preformatted = self::isInPreformatted($node);
-                        $nodeValue    = $preformatted ? $node->nodeValue : trim($node->nodeValue);
+                        if ($preformatted) {
+                            $nodeValue = $node->nodeValue;
+                        } else if ($keepSpaces) {
+                            $nodeValue = (string)preg_replace(['/^\s+/', '/\s+$/'], ' ', $node->nodeValue);
+                        } else {
+                            $nodeValue = trim($node->nodeValue);
+                        }
                         // As in HTML, a single newline straight after an opening <pre>/<textarea> tag is dropped
                         if (($preformatted) && ($node->previousSibling === null) &&
                             in_array(strtolower($node->parentNode->nodeName), self::PREFORMATTED) &&
                             str_starts_with($nodeValue, "\n")) {
                             $nodeValue = substr($nodeValue, 1);
                         }
-                        if ($preformatted ? ($nodeValue !== '') : !empty($nodeValue)) {
+                        if (($preformatted || $keepSpaces) ? ($nodeValue !== '') : !empty($nodeValue)) {
                             if ((($endElement) || ($dit->getDepth() <= $lastDepth)) &&
                                 ($child->getParent() !== null) && ($node->previousSibling !== null)) {
                                 self::appendSiblingText($child, $lastDepth - $dit->getDepth() + 1, $nodeValue);
